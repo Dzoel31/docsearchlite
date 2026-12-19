@@ -4,7 +4,7 @@
 
 This project was developed with an **AI-assisted workflow** covering planning, technical discussion, and code implementation. I owned the system design, architecture, scoping decisions, and verification, while using AI tools to accelerate drafting and simplify code.
 
-This version is the second iteration of the project, with the first iteration (full AI-generated) and not believed enough (too complex). The second iteration is a simplified version after reviewing the first iteration with Gemini and my own understanding. I simplified the code to align with my design decisions and understanding, removing unnecessary abstractions and complexity.
+This repository represents the second, simplified iteration. The first AI-generated draft introduced unnecessary complexity and abstractions, so I reviewed it with Gemini and refactored the code to align with my design decisions and keep every module clear and maintainable.
 
 ## Tools Used
 
@@ -21,7 +21,7 @@ This version is the second iteration of the project, with the first iteration (f
 2. **System Design & Key Decisions**
    - **Ranking algorithm:** Chose **BM25 (`rank-bm25`)** for lexical search due to its built-in term frequency saturation and document length normalization.
    - **Upload validation:** Set a **5 MB maximum file size limit** per upload and decided to return explicit HTTP error responses (`413 Payload Too Large`, `415 Unsupported Media Type`, `422 Unprocessable Entity`) whenever uploads violate size, count, extension, or UTF-8 constraints.
-   - **Chunking strategy:** Selected **paragraph-based chunking** to preserve readable context, ensuring each chunk retains metadata including document index/ID, `chunk_index`, `header`, and the chunk paragraph content.
+    - **Chunking strategy:** Selected **character-based chunking with boundary awareness** (default `1,200` characters, `300`-character overlap) that prefers paragraph breaks, then sentence breaks, and finally word boundaries so chunks preserve readable context without splitting words mid-token. Each chunk retains metadata including document ID, `chunk_index`, `header`, offsets, and chunk content.
    - **Architecture:** Kept persistence and search separated (`database.py`, `ranking.py`, `document_service.py`, and route handlers) so the codebase remains easy to inspect and modify.
 
 3. **Implementation**
@@ -30,7 +30,7 @@ This version is the second iteration of the project, with the first iteration (f
 
 ## Examples of Reviewing, Rejecting, and Simplifying AI Output
 
-- **Removed over-engineered abstractions in search ranking:** GitHub Copilot initially generated a `SearchIndex` class with `threading.RLock`, `TYPE_CHECKING` blocks, and dual BM25/TF-IDF branches. After reviewing it with Gemini, I simplified this into a single, readable `SearchWithBM25` class (with an empty-corpus guard and a token-intersection filter so non-matching documents are excluded), documenting single-process/thread-safety as a trade-off. I removed because i don't understand the purpose of `threading.RLock` and `TYPE_CHECKING` blocks, and I don't need dual BM25/TF-IDF branches since I only implement BM25. I only implement code that similar to my design decisions and I understand the purpose of it even if it new for me. 
+- **Removed over-engineered abstractions in search ranking:** GitHub Copilot initially generated a `SearchIndex` class with `threading.RLock`, `TYPE_CHECKING` blocks, and dual BM25/TF-IDF branches. After reviewing it with Gemini, I simplified this into a single, readable `SearchWithBM25` class (with an empty-corpus guard and a token-intersection filter so non-matching documents are excluded), documenting single-process/thread-safety as an intentional trade-off. Since the project only uses BM25 in a single-process setup, those extra abstractions were unnecessary. I intentionally kept only code whose purpose I fully understand and that directly supports the chosen design.
 - **Simplified `POST /ingest` file handling:** The initial draft used `PureWindowsPath`, verbose `while`-loop chunked reads, `run_in_threadpool`, and manual `try ... finally: await upload.close()` blocks. I replaced this with standard `Path` filename sanitization and a bounded `await upload.read(max_size + 1)` check (enforcing the 5 MB limit) to keep the route concise while still protecting memory against oversized uploads.
 
 Examples:
@@ -46,7 +46,7 @@ Rejected AI output:
 Accepted and simplified version:
 ```python
     # Use Path to sanitize filename
-    filename = Path(upload.filename).name
+    filename = Path((upload.filename or "").replace("\\", "/")).name
     if not filename:
         raise HTTPException(status_code=422, detail="Invalid filename")
 ```

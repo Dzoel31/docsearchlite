@@ -46,6 +46,14 @@ curl -X POST http://127.0.0.1:8000/ingest \
 {"documents_indexed":5,"chunks_indexed":13,"document_ids":[1,2,3,4,5]}
 ```
 
+```bash
+curl -X POST http://127.0.0.1:8000/ingest -F "files=@over_limit.txt"
+```
+
+```json
+{"detail":"over_limit.txt exceeds the 5242880 byte limit"}
+```
+
 ### `GET /search`
 
 ```bash
@@ -92,6 +100,19 @@ curl -s "http://127.0.0.1:8000/search?q=renewable%20energy%20solar&k=2"
 }
 ```
 
+```bash
+curl -s "http://127.0.0.1:8000/search?q=galaksi%20bimasaksi&k=2"
+```
+
+```json
+{
+  "query": "galaksi bimasaksi",
+  "k": 2,
+  "ranker": "bm25",
+  "results": []
+}
+```
+
 ### `GET /documents/{document_id}`
 
 ```bash
@@ -111,4 +132,12 @@ Excerpt (`full_text` trimmed):
   "created_at": "2026-12-18T13:29:39.628Z",
   "full_text": "# Remote Work: Benefits and Challenges\n\nRemote work means doing a job from a place other than a central office, usually from home or a shared workspace. It became common during the pandemic, and many companies have kept flexible arrangements because the results were better than expected.\n\n..."
 }
+```
+
+```bash
+curl -s http://127.0.0.1:8000/documents/6
+```
+
+```json
+{"detail":"Document not found"}
 ```

@@ -23,7 +23,15 @@ Note: Make sure to enable virtual environment activation in your shell before ru
 
 ## Configuration
 
-Settings have defaults, so a `.env` file is optional. To override them locally, copy `.env.example` to `.env` and edit the values. 
+Settings have defaults, so a `.env` file is optional. To override them locally, copy `.env.example` to `.env` and edit the values.
+
+## Ranking (BM25)
+
+Instead of simple substring matching, DocSearch Lite ranks chunks using **BM25** (`rank-bm25`). It scores each chunk based on three ideas:
+
+- **Term Frequency (TF) with saturation ($k_1$):** Chunks containing the query terms more often score higher, but with diminishing returns so repeating a word 10 times does not outweigh a focused chunk that uses it 2–3 times.
+- **Inverse Document Frequency (IDF):** Rare words across the corpus carry more weight than common words that appear in almost every chunk.
+- **Length normalization ($b$):** Longer chunks naturally contain more words, so BM25 compares each chunk's length against the average chunk length (`avgdl`) to keep shorter, focused chunks competitive.
 
 ## Chunking
 

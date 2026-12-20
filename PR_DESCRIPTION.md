@@ -39,4 +39,4 @@ Python 3.13+ and `uv` are required.
 - **Not done:** in-place update of re-uploaded files, ranking evaluation, Docker setup, stemming.
 - **Time:** about 10 hours of active work over two days, well over the 4-hour limit; details in the README.
 - **Risks:** re-uploading a file creates a duplicate document; no stemming, so Indonesian word forms match poorly.
-- **Open question:** should a re-upload with the same filename replace the existing document?
+- **Open question:** none.
